@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ankita_eyes.py — HER-EYES — Visual Studio Code</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --vsc-bg: #1e1e1e;
+      --vsc-sidebar: #252526;
+      --vsc-activity: #333333;
+      --vsc-title: #323233;
+      --vsc-tab-active: #1e1e1e;
+      --vsc-tab-inactive: #2d2d2d;
+      --vsc-border: #3c3c3c;
+      --vsc-status: #007acc;
+      --vsc-text: #d4d4d4;
+      --vsc-muted: #858585;
+      --accent: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--vsc-bg);
+      color: var(--vsc-text);
+      font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    .ide-shell {
+      display: grid;
+      grid-template-rows: 36px 1fr 24px;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Title Bar */
+    .titlebar {
+      background: var(--vsc-title);
+      border-bottom: 1px solid #181818;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      gap: 8px;
+      font-size: 12px;
+      color: #cccccc;
+      user-select: none;
+    }
+    .win-dots { display: flex; gap: 7px; align-items: center; flex-shrink: 0; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot.red { background: #ff5f56; }
+    .dot.yellow { background: #ffbd2e; }
+    .dot.green { background: #27c93f; }
+    .title-center {
+      font-size: 12px;
+      color: #bdbdbd;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .title-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .top-btn {
+      background: #3c3c3c;
+      color: #eee;
+      border: 1px solid #4e4e4e;
+      border-radius: 4px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .top-btn:hover { background: #4a4a4a; }
+    .top-btn.active-pill {
+      background: #0e639c;
+      border-color: #1177bb;
+      color: #fff;
+    }
+    .top-btn.run {
+      background: #16825d;
+      border-color: #1ea375;
+      color: #fff;
+      font-weight: 600;
+    }
+    .top-btn.run:hover { background: #1a986d; }
+    .top-btn.rec {
+      background: #b91c1c;
+      border-color: #ef4444;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: flex;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Activity Bar */
+    .activity-bar {
+      width: 44px;
+      flex-shrink: 0;
+      background: var(--vsc-activity);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 10px;
+      gap: 14px;
+      border-right: 1px solid #222;
+      z-index: 30;
+    }
+    .act-icon {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      color: #9a9a9a;
+      font-size: 16px;
+      cursor: pointer;
+      border-left: 2px solid transparent;
+      user-select: none;
+    }
+    .act-icon:hover { color: #fff; }
+    .act-icon.active { color: #fff; border-left-color: #fff; }
+
+    /* Explorer Sidebar */
+    .sidebar {
+      width: 255px;
+      flex-shrink: 0;
+      background: var(--vsc-sidebar);
+      border-right: 1px solid #1b1b1b;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      font-size: 12.5px;
+      z-index: 25;
+    }
+    .sidebar.collapsed { display: none; }
+    .sidebar-header {
+      padding: 9px 14px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #bbbbbb;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tree-group { padding: 2px 0; }
+    .tree-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 14px;
+      cursor: pointer;
+      color: #cccccc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tree-item:hover { background: #2a2d2e; }
+    .tree-item.active { background: #37373d; color: #fff; }
+    .tree-item.indent { padding-left: 24px; }
+    .badge-py { color: #519aba; font-weight: 700; font-size: 11px; }
+    .badge-img { color: #a074c4; font-weight: 700; font-size: 11px; }
+    .badge-aud { color: #e5c07b; font-weight: 700; font-size: 11px; }
+
+    .sidebar-controls {
+      margin-top: 6px;
+      border-top: 1px solid var(--vsc-border);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .upload-box {
+      border: 1.5px dashed #4b5563;
+      border-radius: 6px;
+      padding: 9px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(255,255,255,0.02);
+      transition: 0.2s;
+    }
+    .upload-box:hover, .upload-box.dragover {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .upload-box strong { display: block; font-size: 12px; color: #fff; }
+    .upload-box span { font-size: 11px; color: var(--vsc-muted); }
+
+    .ctrl-row { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #c9c9c9; }
+    .ctrl-row label { display: flex; justify-content: space-between; }
+    .ctrl-row input[type="range"] { width: 100%; accent-color: #007acc; }
+    .ctrl-row select {
+      width: 100%;
+      background: #3c3c3c;
+      color: #eee;
+      border: 1px solid #4e4e4e;
+      border-radius: 4px;
+      padding: 5px 6px;
+      font-size: 11.5px;
+    }
+    .chk-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: #c9c9c9;
+    }
+    .audio-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--vsc-border);
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .audio-note {
+      font-size: 10.5px;
+      color: #9aa2b1;
+      line-height: 1.35;
+    }
+    .mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    /* Center Split Area */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+    }
+    .main-area.mode-code { grid-template-columns: 1fr; }
+    .main-area.mode-code .output-pane { display: none; }
+    .main-area.mode-output { grid-template-columns: 1fr; }
+    .main-area.mode-output .editor-pane { display: none; }
+
+    /* Editor Pane */
+    .editor-pane {
+      display: flex;
+      flex-direction: column;
+      background: var(--vsc-bg);
+      border-right: 1px solid #141414;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .tabs {
+      background: #252526;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 36px;
+      border-bottom: 1px solid #181818;
+      padding-right: 8px;
+      gap: 6px;
+    }
+    .tab-list { display: flex; height: 100%; overflow-x: auto; min-width: 0; }
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 12px;
+      font-size: 12.5px;
+      background: var(--vsc-tab-inactive);
+      color: #969696;
+      border-right: 1px solid #252526;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab.active {
+      background: var(--vsc-tab-active);
+      color: #fff;
+      border-top: 1px solid #007acc;
+    }
+    .editor-tools { display: flex; gap: 6px; flex-shrink: 0; }
+
+    .code-scroll {
+      flex: 1;
+      overflow: auto;
+      padding: 10px 0;
+      font-family: Consolas, "Cascadia Code", "Fira Code", "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      tab-size: 4;
+      min-height: 0;
+    }
+    .code-line {
+      display: flex;
+      padding: 0 14px 0 0;
+      white-space: pre;
+    }
+    .code-line:hover { background: rgba(255,255,255,0.03); }
+    .ln {
+      width: 42px;
+      flex-shrink: 0;
+      text-align: right;
+      padding-right: 14px;
+      color: #6e7681;
+      user-select: none;
+    }
+    .lc { flex: 1; }
+    .tok-kw { color: #c586c0; }
+    .tok-fn { color: #dcdcaa; }
+    .tok-str { color: #ce9178; }
+    .tok-num { color: #b5cea8; }
+    .tok-com { color: #6a9955; font-style: italic; }
+    .tok-var { color: #9cdcfe; }
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border: 1px solid rgba(255,255,255,0.45);
+      vertical-align: middle;
+      margin: 0 4px 2px 2px;
+      border-radius: 2px;
+    }
+
+    /* Terminal Strip under code */
+    .terminal {
+      height: 102px;
+      flex-shrink: 0;
+      border-top: 1px solid var(--vsc-border);
+      background: #181818;
+      display: flex;
+      flex-direction: column;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+    .term-head {
+      padding: 4px 12px;
+      font-size: 11px;
+      color: #bbb;
+      border-bottom: 1px solid #262626;
+      display: flex;
+      justify-content: space-between;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .term-body {
+      padding: 6px 12px;
+      overflow-y: auto;
+      color: #cccccc;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .term-ok { color: #4ec9b0; }
+    .term-cmd { color: #dcdcaa; }
+
+    /* Output Animation Pane */
+    .output-pane {
+      background: #050608;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      position: relative;
+    }
+    .output-bar {
+      min-height: 36px;
+      background: #14161b;
+      border-bottom: 1px solid #232732;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .output-bar-left { display: flex; align-items: center; gap: 8px; color: #cbd5e1; }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      white-space: nowrap;
+    }
+    .output-bar-actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+    .canvas-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      position: relative;
+    }
+    canvas {
+      background: #000;
+      border-radius: 8px;
+      border: 1px solid #222632;
+      max-width: 100%;
+      max-height: 100%;
+      cursor: crosshair;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75);
+      touch-action: none;
+    }
+    .hint-float {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 18, 26, 0.82);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+    }
+
+    /* Status Bar */
+    .statusbar {
+      background: var(--vsc-status);
+      color: #fff;
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      user-select: none;
+      gap: 10px;
+    }
+    .status-group { display: flex; gap: 14px; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Responsive rules LAST */
+    @media (max-width: 1050px) {
+      .sidebar {
+        position: absolute;
+        left: 44px;
+        top: 0;
+        bottom: 0;
+        box-shadow: 12px 0 32px rgba(0,0,0,0.65);
+      }
+      .main-area {
+        grid-template-columns: 1fr;
+        grid-template-rows: 46% 54%;
+      }
+      .main-area.mode-code,
+      .main-area.mode-output {
+        grid-template-rows: 1fr;
+      }
+      .editor-pane {
+        border-right: none;
+        border-bottom: 1px solid #141414;
+      }
+      .terminal { height: 78px; }
+    }
+
+    @media (max-width: 640px) {
+      .ide-shell { grid-template-rows: 40px 1fr 22px; }
+      .titlebar { padding: 0 8px; gap: 4px; }
+      .win-dots span:last-child,
+      .title-center { display: none; }
+      .top-btn { padding: 4px 7px; font-size: 11px; }
+      .activity-bar { width: 38px; }
+      .sidebar { left: 38px; width: calc(100vw - 38px); max-width: 285px; }
+      .tab { padding: 0 8px; font-size: 11.5px; }
+      .code-scroll { font-size: 11.5px; }
+      .ln { width: 32px; padding-right: 8px; }
+      .terminal { height: 64px; font-size: 11px; }
+      .hint-float {
+        font-size: 10.5px;
+        max-width: calc(100% - 20px);
+        white-space: normal;
+        text-align: center;
+      }
+      .statusbar { font-size: 10.5px; padding: 0 8px; }
+      #statusLeft { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ide-shell">
+    <!-- Top Title Bar -->
+    <div class="titlebar">
+      <div class="win-dots">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+        <span style="margin-left:6px;color:#999;">HER-EYES</span>
+      </div>
+      <div class="title-center" id="titleFilename">ankita_eyes.py — ankita.html</div>
+      <div class="title-actions">
+        <button class="top-btn" id="toggleSidebarBtn" title="Show/Hide Explorer &amp; Controls">Controls</button>
+        <button class="top-btn" id="viewModeBtn" title="Switch Split / Output Only / Code Only">View: Split</button>
+        <button class="top-btn" id="typeBtn" title="Animate typing the code for Reels">Type Code</button>
+        <button class="top-btn run" id="runBtn" title="Run ankita_eyes.py &amp; show Output (F5)">&#9654; Run</button>
+      </div>
+    </div>
+
+    <!-- Main IDE Workspace -->
+    <div class="workspace">
+      <div class="activity-bar">
+        <div class="act-icon active" id="actExplorer" title="Toggle Explorer &amp; Settings">&#128193;</div>
+        <div class="act-icon" id="actUpload" title="Upload Picture">&#128247;</div>
+        <div class="act-icon" id="actMusic" title="Toggle Background Music">&#127925;</div>
+        <div class="act-icon" id="actRun" title="Run Output Fullscreen">&#9654;</div>
+      </div>
+
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <span>Explorer: HER-EYES</span>
+          <button class="top-btn" id="closeSidebarBtn" style="padding:1px 6px;font-size:10px;">&times;</button>
+        </div>
+        <div class="tree-group">
+          <div class="tree-item">&#9662; HER-EYES</div>
+          <div class="tree-item indent active"><span class="badge-py">PY</span> ankita_eyes.py</div>
+          <div class="tree-item indent" id="sidebarImgName"><span class="badge-img">IMG</span> sample_eye.jpg</div>
+          <div class="tree-item indent" id="sidebarAudioName"><span class="badge-aud">SND</span> bengali_folk_ambient</div>
+        </div>
+
+        <div class="sidebar-controls">
+          <div class="upload-box" id="dropzone">
+            <strong>+ Upload Picture</strong>
+            <span>Drop or click (JPG / PNG / WEBP)</span>
+            <input type="file" id="fileInput" accept="image/*" hidden />
+          </div>
+
+          <div class="ctrl-row">
+            <label><span>Color Mode</span></label>
+            <select id="colorMode">
+              <option value="color">Original Color</option>
+              <option value="bw">Black &amp; White (Noir)</option>
+              <option value="sepia">Warm Amber / Sepia</option>
+            </select>
+          </div>
+
+          <div class="ctrl-row">
+            <label><span>Cursor Effect</span></label>
+            <select id="cursorMode">
+              <option value="bulge">Balloon Bulge (Comes Up)</option>
+              <option value="sink">Sink / Shrink (Goes Down)</option>
+              <option value="scatter" selected>Scatter &amp; Swirl (Spring Back)</option>
+              <option value="blast">Blow Up Blast (Explosive)</option>
+              <option value="ripple">Gentle Magnetic Ripple</option>
+            </select>
+          </div>
+
+          <div class="ctrl-row">
+            <label><span>Cursor Force Radius</span><span id="radVal">120px</span></label>
+            <input type="range" id="cursorRadius" min="50" max="240" step="5" value="120" />
+          </div>
+
+          <div class="ctrl-row">
+            <label><span>ASCII Detail (Cols)</span><span id="colsVal">130</span></label>
+            <input type="range" id="cols" min="60" max="180" step="10" value="130" />
+          </div>
+
+          <div class="ctrl-row">
+            <label><span>Brightness Boost</span><span id="brightVal">1.45</span></label>
+            <input type="range" id="brightness" min="0.8" max="2.3" step="0.05" value="1.45" />
+          </div>
+
+          <div class="ctrl-row">
+            <label><span>Character Set</span></label>
+            <select id="charset">
+              <option value=" .:-=+*#%@">Classic (" .:-=+*#%@")</option>
+              <option value=" .'`^&quot;,:;Il!i&gt;&lt;~+_-?][}{1)(|\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&amp;8%B@$">Ultra Detailed</option>
+              <option value=" .oO0@#">Bold (" .oO0@#")</option>
+            </select>
+          </div>
+
+          <!-- Music / Audio Controls -->
+          <div class="audio-card">
+            <div class="ctrl-row">
+              <label><span>Background Music</span><span id="audioBadge" style="color:#e5c07b;">Ready</span></label>
+              <select id="audioPreset">
+                <option value="bengali_ambient">Default: Bengali Folk Ambient (Built-in)</option>
+                <option value="aaj_sanibar">Aaj Sanibar (Load Your MP3)</option>
+                <option value="aeroplane_indie">Aeroplane — Think Indie (Load MP3)</option>
+                <option value="custom">Upload Any Song (MP3 / WAV / M4A)</option>
+                <option value="silent">Silent (No Audio)</option>
+              </select>
+            </div>
+            <input type="file" id="audioInput" accept="audio/*" hidden />
+            <div class="mini-grid">
+              <button type="button" class="top-btn" id="audioToggleBtn">&#9654; Play Music</button>
+              <button type="button" class="top-btn" id="uploadSongBtn">+ Load Song</button>
+            </div>
+            <div class="ctrl-row">
+              <label><span>Music Volume</span><span id="volVal">70%</span></label>
+              <input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.7" />
+            </div>
+            <div class="audio-note" id="audioNote">
+              Built-in Bengali pentatonic ambient plays by default &amp; records into your Reel. Copyrighted tracks (like Aaj Sanibar / Aeroplane) aren't bundled—click "+ Load Song" to attach your MP3.
+            </div>
+          </div>
+
+          <label class="chk-row">
+            <span>9:16 Vertical Reels Frame</span>
+            <input type="checkbox" id="reelsFrame" />
+          </label>
+
+          <label class="chk-row">
+            <span>Cursor Glow &amp; Trail</span>
+            <input type="checkbox" id="cursorTrail" checked />
+          </label>
+        </div>
+      </aside>
+
+      <div class="main-area" id="mainArea">
+        <!-- Left/Top: VS Code Editor + Terminal -->
+        <section class="editor-pane">
+          <div class="tabs">
+            <div class="tab-list">
+              <div class="tab active"><span class="badge-py">PY</span> <span id="tabName">ankita_eyes.py</span></div>
+            </div>
+            <div class="editor-tools">
+              <button class="top-btn" id="uploadTopBtn">Upload Photo</button>
+              <button class="top-btn run" id="runEditorBtn">&#9654; Show Output</button>
+            </div>
+          </div>
+
+          <div class="code-scroll" id="codeContainer"></div>
+
+          <div class="terminal">
+            <div class="term-head">
+              <span>Terminal — Python (.venv)</span>
+              <span id="termStatus">Ready</span>
+            </div>
+            <div class="term-body" id="termBody"></div>
+          </div>
+        </section>
+
+        <!-- Right/Bottom: Interactive Output Canvas -->
+        <section class="output-pane">
+          <div class="output-bar">
+            <div class="output-bar-left">
+              <span class="live-pill">&#9679; OUTPUT</span>
+              <span id="gridInfo" style="color:#94a3b8;font-size:11.5px;"></span>
+            </div>
+            <div class="output-bar-actions">
+              <button class="top-btn" id="backToCodeBtn" style="display:none;">&larr; Code</button>
+              <button class="top-btn" id="quickBwBtn" title="Toggle Black &amp; White">B&amp;W</button>
+              <button class="top-btn" id="quickBulgeBtn" title="Cycle Bulge ↑ / Sink ↓ / Scatter">FX: Scatter</button>
+              <button class="top-btn" id="quickMusicBtn" title="Play / Pause Music">&#127925; Music</button>
+              <button class="top-btn" id="uploadOutBtn">Upload</button>
+              <button class="top-btn" id="replayBtn">Replay</button>
+              <button class="top-btn" id="blastCenterBtn">Blow Up!</button>
+              <button class="top-btn" id="savePngBtn">PNG</button>
+              <button class="top-btn rec" id="recordBtn">&#9679; Record Reel</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage" id="stage">
+            <canvas id="canvas"></canvas>
+            <div class="hint-float" id="hintFloat">Move cursor to scatter &bull; Click / tap to blow up</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <div class="statusbar">
+      <div class="status-group">
+        <span>main*</span>
+        <span id="statusLeft">Python 3.15.2 ('.venv')</span>
+      </div>
+      <div class="status-group">
+        <span id="statusRight">ASCII Grid: 130 cols</span>
+      </div>
+    </div>
+  </div>
+
+  <audio id="bgAudio" crossorigin="anonymous" loop playsinline></audio>
+
+  <script>
+    const SAMPLE_EYE = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAC0ALQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4D604CgL3p2KlsaHAcZp4xTexFL1+WkUSKe5FSKeMjFQEknANKW2nA59xSC5MXIOCoP40hkcZ+Yj2FRBjj0FOVweoxn86AHeZJjKNj3NJyeSwPuaeoUndjPYYpWj+bIFIdiPzVXgF6b5wzxuJ9BzUjRkH5lJJqIoe8gI9hzTEKHdv4cD6U1hkckj9aekZk42OPcU/ykj6Ag+4ouBWbk44P6UwhgeV/WrZbjmMketMaINzhj/uqaLisVT1wR+dAOO9SvEP7/4GozGwp3FYXII4pjDBo5B4pMnvTQCU2nGkIqhCUUUUAWQOaU0uOacF/PFQWkNXPNORCWINOjUke9TpH8hGMk0rjSIQmTn16UhUA49etW1gZmzjjpViHT2kfhc1LkkUotmaI3b8P0qaO3LjJ6dvetqPTGCgMoxnsP8AOavRaYuQNq7ugUjgD3qHUSNFSZgJbNgHBH0FTSWp+zAHeo7Guqg0Mu2Wx9R2+lalv4ZDMCsRLf3n5NQ6yRqsO2cDFYTyfKsDY6kknmtCLw7PK4YwkLjoDXp1h4SbtBkjnJrWj8MiJAXTn6dKh12WsMjyRfDDNldg/Kp18MzRnhNoPBCDrXr8fh9Nm8R5yOT6UHRogoxGTxnGOan2paoeR5E3hp2Xb5QjPbjJqlN4beLJl4x17CvXp9KDTLsUAdSe6+1Zd9ozh9xKjPOWGTTVUToeR5HNo7DO2IfVuP51my2LoT+6I+mK9Pu9OXGMO3YsT/QcViXenDaylSvvW0ahhOiefyQlT90ioSDXQ3diyOducVkzQFTWykc0oWKVFOZabVozExRS0UwLgXOKlVM4PehUqeNc4rJs2SEjiJHA6e1X7e13DnNFvGM9K17aAtj5fyrGc7G8KYy3sUOPlHHStGG0AA+UD6VetbEnB2/ia1oLDJx6c4xXNKbOqFMyobMFgAhrUtdGlkcbYgATnAH61r2enLwRkDv710On2scZyMjHcrWEqh0RpoztM0A7s5Vm9Mda6yy8PHKt5UZA45OKtaf9kWMYSJ8Hkqf8/wAq3FutPSIMh2uByFOKylUNowIbPSIo4yXgYEdSBu/lzTzZRsDsIPOBzg/rV2PVNMeFit1IDtAP1qC51WwMYAuYWxx8wGTz9ajmZah5Fc2HlvllO3pkAH9aoXMEKOcKjsOCw4NWptWgClY3AAGcxydR6c1nXerW7YjLq5J6gYIqkwtYzbiELddWUgchhj9ax7zywW3Dk9u4rUu7tTMo4Yt1GeP0rIvndss44I7HIFaxkzOSRgXceI9oPGcjjkVz+qwgpiI/MTyDXQXaDzCx7e2KyrvyxGx2jpXQmc84nJ3cDCLC7MjrxWFdwNk5A/KurnjVssce1Yd8OTXRCRxVYHMzREHO2q7Lj2rUlTgkmqUijPWuhM45IrUU8qAaKq5Ni+vXFWolHFVl61dtl3uBWUjoijUsbfe65rrdO04nHyfpWbo1rkqdv59q7WyjS3jBbGcVyzZ2U4iQWSIo3DHsambyoh1+ueMVBe6ikERO5R9a5aa+vdV1H7BpiSSzN1xwFHqa5neTsjrilFanRXXiC2sY+SqkdyRzRZX/AIj1mQLpGlS7T0lclR+A6mui8HfCxGSPUtWU3Er/AHCwJBOeiDufevatK8OWFtZCONBEVAO2JdzL6bj6dOh4pqkjRM8e0HwJ4y1JfMudUEClirKgHBH1zXbw/CWOOye4vNav7hlQs6JI2RgdwOgrpxM2ia3JAIgYLgC6EJuDulGdrbeAMqcHBJGHUZ5Faes6/wCFrHwzfyQX73Epi8wAxlduQOCCBzjJxVeyXYXtraXPPvDvgHw7qEFyZJLppIZRFKvmPlGKg7cZ65JrUvPhp4bhgeQmeMIPmxMcj9f84rPj8e6do/je/nt9MD29/cLKPMC4VvKQMARnndyOMHLZ6Co/FvxR0i7vjDpQO1HEjsxHzc8qBz045x60pQXSxMazW9zP1r4f6baFILS9v0nnbaiecSeOSeT0rjLnw/q8WqTWOnanLM0PDPIMhDjOPc4q/qPxJhltr7ULq5YXsvyQMMAxx9ljHGSTkljgflTfC+qwwaej3U7ieQPPMSwYGRyMLnuQBg+9Pk0F7a7OavB4q0udjdWi3CqOsTYIH41njxTCH8q7ilt37iVcfrXo11d74TK8kDLzklxkn+lcfq/9j3c/2WOJJpsjJVflH1NNQXYJTt1Kst0k8QZXznp6VnXKNIhXd2rN1PSr7T7hrjTZ2IH/ACyxlce3pVWy1x5X8i4bypRxtbv9DVKOl0ZOp0ZPdgRgjv7VhXa7mIPQVv3GHXdjJPOfWsW6jIJOD9auDOeepiTpnPHFUZUA7VqTr15zWfMvtXVFnHNFMqM0U8rzRWhkTrya1tNTLg+9ZCcmtzSh84OPzrN7G8NWdtpIVUVv51p3N+FixknH8IGaxoJfLgGCOnANMka4u9saqUDnaoX7zk9vYe9cU9WelSVlcYF1HxBrcOk6ZGTNK2ODnaPU+le0+A/AVjp+mRywoJJGBBZxzM/cZ/uj9T7VleCPByaTYRzMqvPJ+8nK9Qv93PpxXZ3+u2+n5msMTEDlG+TaAMYB+g59evtWbkoqyN4wctWbTX8GjW7Tas00dhJgM6RnMZ3D5WwPlA5Oen3h6Zyrz4w2Gg+YNHltXLFSsp685yDgkBsle/TPHavOtf8AiFqU2+0CNHG7FP3TbmbrwABgdv0p/g/4Y6z4kDX+pSPZWLDe6gkbsEnn8D2rSlGU9EjGvVhT3ehl+J/G6+I5jcF2V0XrGoYL/CcDGBkde2AAetcc/jFEtvJnYShl2LlsqF9MDJA+tb/jG1sbnXX0Lw9ABawEIxTrI3TrWrpPwd1CfR4nv5IbFp5DDbAjdvkwuFZv4T82TW/1ZXs9TkeOSScFY8wbxdfJNIYbUuG+Uszk5H5VUHim8M3mmzDMOc7znPTP1rrdX0KPRb2axvQ3nrIY5I5F+cEdSQfTn9KxE061WxWJHEkpUseOMjoM+vPSub2lJX0Nv37S1/IyW1y3lk8y4glEg6Mx34/CnwXLTM7Wd3gEcxFyv6VbuNCt0tHlE0ZZOGAxwT6/nWS2mSs261RgU6kVvTcJq8Wc06k4u00aJ13U4QsRkVFA4ZUG7Hrkjit/RtftILV1eTdcSH53LHJHXFZWmwpq+nPGTi6hHzD+971j3Ns9o7KQ4deMDgEdq05L6CU7e8tT0GW7hnVgfmUnPH/6s1zGp6aLpt0EbNJ1DAYA+prJtdaltgUJK5Oc4BP05rTXVJZVLGUjPdTWbg4vQ0VVTVmU4r6ezmFreA8HAYjFW7hfMi3hePesq+j3N56jP973qa1kdUVTllPQZpuK3BPoypcLhjWbKK17sA8g1lyjDGtYM56iKhXnminEc0VoZDoxlhW/pi7cNnisSFMsOM10tjbkWwyMk9KibsjejG7NmwhmvblY17n8BXo/hTw9E2qi5ulAVfkjDdGfHfPT6/8A6qzvBOhNJbrL5al26B+mDkZ59Oea6XxFrlnpGmNY2oiyg2lscnuQf6/QdcV51WfKerRg3oW9a8R2+jW/2ezkLBh8znAJJ64449PwrgNT8QX17cC3tOWZtoUHJJrnbjVX1C+ZmkMrA8Ip4H1r0f4e+E2lmTULmJpJDjaAMgUqVLmleRrXqqnC0Tovhp8MjdXqX+rQvLITuOV4yTXrXxKuovBvwpn+zII2ZNgwMda67wRpK29qu+IrnuccVwv7R8Eg8CK2WEYkXJHYV69OSjoj5qtzVHeR4z8JNF0/UPEkut3iebFYx+eyyA7SxDHJI5HAP4kelfRu7RdI8FvLdKJJIrc3F0JMFZXALs3PfJbnrXzH4e1SW0SSLT7oMtwg3RqpwR3HA64I710PiTxfqtzo76Y0QgSaEkxvncynjfycgHpg56VlHGQpwu1qUsPKpUt0PEPGvimW68R310u1ruV2lkkbnYSegrkbfxFfJODN5cqd1KgY+nvUOuLJFrdzC5LfvCwb+8D0rNA561pTw9NwV1e5c69RTetrHpVhcWtzBFKIWmhL7tiL80vsfStO+vdOLm1hiMdwyAmMcMpPI3enB/lWP4X0u6fw/D+53u7llV+gGetbiaMs18Vt5JWuJWwflB2uep3cZ69ef615VNRVVwTOuvd01NowrOBdF8XwlSTHMQDkdiK0/EOlI0rOFHqKyNX06bT/ABTZwvM8hATGVx75rr75fOKgqG+Udf513xexyK9meaSxmGTE8SunYOPy56//AK6rSTmKfcFIH8PX+tdN4htf9J3hVC7O3euZihed2gIPA3A4zVsqKbV0W0uPNVQVwuP4ehpqP9ncqrEqx5GBVRS0LFDle3HerAeEjnOfes2jSMiWeRGjyg/E1mS9atOy7eHT9f8ACqsuM8NmqgrE1GVyeaKUiirMi5ZR7pRiu70nTvORAEJAPX1ridNcC4XPrXoulTp9mU8AgZ9/8/41zV5NHbh0j0JdXtNE8MpHCFEpU7mz90Dng9q8d1PU73xFqkgtt7Q54wetdTe/atXs3iRWLbdq89OKr+DrfUtBnl87SRKZMLvIyVG7PAP5VyQs25Pc9KH8qNX4X+D4dV1m+t7xGhdLdpozjPII4/HJr6D8KaJ9gW3tCFbYMbxxuHY/iCD+NeYafftbTPLalreSVcNtG0MM9Pfsf/1V6b4Kv2bY9xOpLEqoLqzgKAMMucj2z6VpGtdFVcNpfoe46FbeRZINu0D8a5z4u+GR4k+H15bRpl/LJHHUjpW9o2p28kSQiaJXwBtY8sa35okubVoZMYIwRXXRd9Twq8HB2Z8D6LLHao1p5ZFxbsIizrjYQTwMf54Facq3Gu3dw7qu3GwYyuVUcgENyevGPWuw+NPw8v8Aw14gl8SaLA0lpMczog+6fXFcRYa5BZ2ii1bfcyAJv64OOSB1zXHisM7+uxdCs4+8vmcFq/hG01OOKa5WSFpFyjBdrfTB7devpWXZ+BNOtp/OnlluAjcKR8px2OO9ej6rJaJpdxMi5u5I0Cu7ZPBHzH/von8BVXTY40uLdrqIG3aJC4I6OPvkjsTuA/A1zr61FOKeh1Ophpe81qV7GIwLb3KITHG3EcYHy4xnOTnGD2HStu6061Sy+3Ccqdnykk5HGcZ7YUn9KtQ6fCYJEm3yQq7SxOzFtgIwQvcj+VcH4t8R/abJNC0svK7Pj5D93HGOOv1q8LSlGV+pzYmr7TRbGNBJPrfj55XbzIYTgN7DgVvag5Vy4Jx0GKseHdBOk6SBMubiXlz3HtVp9JurucxQxMSf4VH+cV6OwqVNvRHC6mzy5+XPoRmo9M064iL3MkRXKbVB9K9KsvB6RFZb3a7jp/dT/E1na6YrOJ4YkI9WZcfz/pzUubOr2Sijyy9hxcuwBGT271TZWXrn/GtO+Gblm3OTnof8Kpsgx/EpB6HoapMwa1Kb5C8H8KjIOOSPwNWZUKnjBqAgBq0TMpIZiin4FFMzsSWrbZAa7DS7wmMR5OMYODjNcXEcMK3bC4MYO3r2rKrG6N6MrHsnhSzSZETCycjaB1ODknn6/wAq9O07wzYXMUZZIwVRSzgY25wec+38q8R8M6mUKtuI+UYx/n6V6Ro/iN1TynZnjYgsqsRu4zg/lz9K4alJrU9GlU6HoaeDrE2ZuBPASSgjHTeWPT2NbNv4QeGWPCqsjY8sjncSev5ev4VxieIzdSRm42yMhyHBClTwc8fzrTtvEV07qz3XmxAhgFXDjqBxxk854yKxtHqejBytud7p9vqK+ZGs0cyouSSGdSAcHoD/ADNbkPiCayt4vOMiRHAXcQ6cjOB1I+gwRXD2/iy4SDzZ0MxYnlZduwHOTjr1qH+3Y7i7WVryfzMYyH2Bx0wACPXuf51cXyawZM6LqaSSZ3mp39jq+ny2d3GHSQEMuOnb7p5/UV89+MPhLLb6jJqfhacFj8wjcBTknoOT+td7qfjuASwWAs2dFm83c3znaEKhCScHgn6Z79Kbb+Ire20ieW83St5qgMJMfJnHXaOe/wCHfNbrFSas9TilgIK7SsfPupaN4ojuo5NU8N6kxi+bdDDvDnB7iqtlNcQWv2abw/rTtnPNo4559q97j8b2Oqyztaw7V+X5cYWLGCSx9SM8fw/zhm8ZaY7GCMKDkoHkXoygluMjIIGQf9oU1OO2xzywd9Tw7+zfHOrTmG00q6srViQWljK8Guo8NfC7+zmE0iI1w3WSUgYrqbz4jW9rcG18mMl2KxvwA2PUc7TjJ79D0PFZv/CdC+gufmeMo5RVViob5QecdwSR6cVaqRWw44VdTXTwbCpWS6d5OuVQYx7564/KormTSNNs2EKxsF6+XjbnpgnOSa4ibxTqI4S6uHjBIIVsOPQ56MPY/wD1qx31S6uFaC5KuY34ZQce3B+uOaOdvY6IwS02NLW/FQctbSRokfOO3Hcf5/PFec69qgnKoHyVUDe2ST+PWr+sXLvkSNwM5GOBXMXP70KQvsf8aIoyq6aFFA0khy2RVg2+ExjmnQREHOOc1Zl2/Ng5wTzWjZyWsZU0RC1QkXDGtW55Tis2X73NaQMZkOTRTGb5utFWZXFjbmtO0cDrWKj1oWz880pLQqLsdjo92VkUM20A84r0PSdQSSRPLweOuBhcck+p4FeT2c2GBRsV2Wh6m8LDlR9enXP8xWemzOqL6nqtpHJLAkhTaQTljnOSAewx6/l2qyvmpIxz5TDlirDAx9Onp9awdMv7eNRLPM5dlx8uPm5wQep9Rx/SugSUraebNDtUHAVeWP8AF6ds+36VzVaSZ6NCsy4mpMoUzqYpSTtYfdc5HXsfw9a1UvUezYyhGJ/u8Kp4x04HTvWLLCqnBLz7QNsQYkcjcT+lU2aW1WR1kE5X5doDbUB6kHp1xXG4OJ3qomjovJjVHMFwUkJ5wxwxP8XNU9QtpF0SWKVJTJJ8qEHeNxPU5/Pis2HVGtJBH5jhlPId8j8MVdXxCpObkEjdkdxnHv8AWlewNu1kZsehRW1mLa1lfy2B3ZOC5PUk++aw10WVZ5Q05ZgT85OSScZ/9BWuvbVdOuFy7Jn1zzWTcSwnc0Fww3Hcec1akuphKTOU1LQhuMpcs/DL6hh/iMflUVvZQwLKxY4LF1/ID+laeoNPkyLKrn0IxWFdvciN9oj6gj5jx1zWymuiMG3e9yW6kh25baFHvzXN3d8sW6RG3L90AnOB2pLo3TNksuMetZjxyLnJHJBIx1q1JsymyjdXctw20nIHr2quIgY8MOcZ/GrJt1GScn3oICjIwPpVpnNJ33K2NsR9agZsE+lSTOCevJ557VRlkGDjJrRIylIZK+VxWbM3JNWJpOvp61Rlb3raKOebIWb5qKjJBNFXYyuMVuatRSHIwaoK1Txvg02hpm5aXO1hXRWV2TGCpxXFxS4INalrebSPmwKxlE6ITPS9M1bAzKw5IyxPr/8AXrr7DV43w87yoqtx5cn/ALKfbNeQ2l+CoO7n0robDVC8ojRsbsZ+v+c1mzohO2x67ZamtxbyeWgcsgXapHzZBXv04/nVwXCXMJE0hJAB2kjAwQCBj6fyrzKHV8RqiM393C4FattrQSEhrraeqrjJB6/hUOJ1RqnaPBDLAH8tXDLnG05Hfrz71SmsVLZWQgeh5FZdrr4OD5isDwSeD+P+e5q3/akbyhQwY8AbV4/AVm6SZftSrcWcq5Cocf7J61RdJI1xuYduQa3JL2B1znB/2hVd54pMjAz7Vm6SD2zOem84dPm9qoT/AGlgcAD8a6C5W3OdwU1l3Hk8hRj6GmqdiHUMOWOYnBH1NUZINxO7PX1rXuWCjh+tZU8gz8sv6VoomMplKYKv8OAOKzrmQAc/gKt3MzchXz9axriQjqQSK1jEwlIjlfAJGOKoSS8HmnTTc4B4qnJJgHBreMTnlIbLJxiqkjZp0jk8mq7NmrSMmwJ5oqMsM0VRJFyDxT1amUVVhXLSORzVmKQ9jVBGqZG96hotSNq3uCu3njNasN7sYFW/Guajk4FW4529eKhxNVM6m31QrzuO7rkVfj1AkbzIpGMnJNchHMSeTirAuWAHPBqHE0U2dfFqxiYgSKoPJCnrV1fEEjEAOI+AMrwPWuLF4So+UHI6k1Ibnhczk4GcEcD2qeUtVDuk8QFYfMaUbCfu7uTTx4jUhQhY7erHr+VcB9pMjs29QBzzUguixVtwbPZTip5SvaHcPrm9NxY1Vm1VWB+b8q5Q3e4cNn2H8NMe7bacnk0chPtDeuNRGfvj0zms2W9JPDfnWZJcttHOc9KrvcHbjIxVqBLmXJLkkliazp7gkn0NRtPxwapST5bNWokOQ6WQA1Wd6a8mahZzWiRi2DsSetQs2KVmqMnJqkiGwyaKSiqJDvRRRQACpUPAoopMaJ1JqzGSGoorNmiLCE561MCePzoopGiJFYjkVMjnaRxRRSY2OZiwBOOlK/ysEXAAAPT1FFFT0AaCRg9SfWkkdh82ck5oopoGQyO3y89qhldtvXtRRVAyqSduM1XcmiihGTISSajJooq0Q9yM9TSUUVZIUUUUAf/Z";
+
+    const CELL_W = 8;
+    const CELL_H = 12;
+    const FONT_SIZE = 12;
+
+    const sidebar = document.getElementById("sidebar");
+    const toggleSidebarBtn = document.getElementById("toggleSidebarBtn");
+    const closeSidebarBtn = document.getElementById("closeSidebarBtn");
+    const actExplorer = document.getElementById("actExplorer");
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const uploadTopBtn = document.getElementById("uploadTopBtn");
+    const uploadOutBtn = document.getElementById("uploadOutBtn");
+    const actUpload = document.getElementById("actUpload");
+    const actMusic = document.getElementById("actMusic");
+    const actRun = document.getElementById("actRun");
+    const sidebarImgName = document.getElementById("sidebarImgName");
+    const sidebarAudioName = document.getElementById("sidebarAudioName");
+
+    const colorModeEl = document.getElementById("colorMode");
+    const cursorModeEl = document.getElementById("cursorMode");
+    const cursorRadiusEl = document.getElementById("cursorRadius");
+    const colsEl = document.getElementById("cols");
+    const brightEl = document.getElementById("brightness");
+    const charsetEl = document.getElementById("charset");
+    const reelsEl = document.getElementById("reelsFrame");
+    const cursorTrailEl = document.getElementById("cursorTrail");
+
+    const audioPresetEl = document.getElementById("audioPreset");
+    const audioInput = document.getElementById("audioInput");
+    const audioToggleBtn = document.getElementById("audioToggleBtn");
+    const uploadSongBtn = document.getElementById("uploadSongBtn");
+    const musicVolEl = document.getElementById("musicVol");
+    const audioBadge = document.getElementById("audioBadge");
+    const audioNote = document.getElementById("audioNote");
+    const bgAudio = document.getElementById("bgAudio");
+
+    const viewModeBtn = document.getElementById("viewModeBtn");
+    const backToCodeBtn = document.getElementById("backToCodeBtn");
+    const quickBwBtn = document.getElementById("quickBwBtn");
+    const quickBulgeBtn = document.getElementById("quickBulgeBtn");
+    const quickMusicBtn = document.getElementById("quickMusicBtn");
+    const typeBtn = document.getElementById("typeBtn");
+    const runBtn = document.getElementById("runBtn");
+    const runEditorBtn = document.getElementById("runEditorBtn");
+    const replayBtn = document.getElementById("replayBtn");
+    const blastCenterBtn = document.getElementById("blastCenterBtn");
+    const savePngBtn = document.getElementById("savePngBtn");
+    const recordBtn = document.getElementById("recordBtn");
+
+    const mainArea = document.getElementById("mainArea");
+    const codeContainer = document.getElementById("codeContainer");
+    const termBody = document.getElementById("termBody");
+    const termStatus = document.getElementById("termStatus");
+    const gridInfo = document.getElementById("gridInfo");
+    const statusRight = document.getElementById("statusRight");
+    const hintFloat = document.getElementById("hintFloat");
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    let currentImg = null;
+    let currentFileName = "sample_eye.jpg";
+    let customSongName = "";
+    let customSongUrl = null;
+    let particles = [];
+    let dominantPalette = [[235, 165, 82], [95, 128, 102], [245, 224, 200], [168, 92, 54], [48, 56, 44]];
+    let gridCols = 130;
+    let gridRows = 86;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    let animStart = 0;
+    const INTRO_MS = 2300;
+    let rafId = null;
+
+    const pointer = { x: -9999, y: -9999, vx: 0, vy: 0, active: false, down: false };
+    const trail = [];
+    const sparks = [];
+    const shockwaves = [];
+
+    // ======================================================
+    // WEB AUDIO ENGINE (Built-in Bengali Folk Ambient + MP3 Mixer)
+    // ======================================================
+    let audioCtx = null;
+    let masterGain = null;
+    let streamDest = null;
+    let mediaElSource = null;
+    let synthPlaying = false;
+    let synthTimer = null;
+    let droneOsc1 = null;
+    let droneOsc2 = null;
+    let droneGain = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = Number(musicVolEl.value);
+        streamDest = audioCtx.createMediaStreamDestination();
+        masterGain.connect(audioCtx.destination);
+        masterGain.connect(streamDest);
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      if (!mediaElSource) {
+        mediaElSource = audioCtx.createMediaElementSource(bgAudio);
+        mediaElSource.connect(masterGain);
+      }
+    }
+
+    // Bengali Bhatiali/Baul-inspired pentatonic scale (D major pentatonic + warm drone)
+    const BENGALI_NOTES = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 587.33, 493.88, 440.00, 369.99, 329.63];
+    const MELODY_PATTERN = [0, 2, 3, 4, 5, 4, 3, 2, 1, 3, 2, 0, 4, 5, 6, 5, 4, 3, 1, 0];
+    let melodyStep = 0;
+
+    function pluckNote(freq, duration = 1.6, vol = 0.16) {
+      if (!audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const env = audioCtx.createGain();
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      osc2.type = "sine";
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1600, now);
+      filter.frequency.exponentialRampToValueAtTime(420, now + duration);
+
+      env.gain.setValueAtTime(0.001, now);
+      env.gain.linearRampToValueAtTime(vol, now + 0.03);
+      env.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+      osc.connect(filter);
+      osc2.connect(filter);
+      filter.connect(env);
+      env.connect(masterGain);
+
+      osc.start(now);
+      osc2.start(now);
+      osc.stop(now + duration + 0.05);
+      osc2.stop(now + duration + 0.05);
+    }
+
+    function startBuiltInAmbient() {
+      ensureAudioContext();
+      stopBuiltInAmbient();
+      bgAudio.pause();
+      synthPlaying = true;
+
+      // Soft warm Tanpura-style drone (D3 + A3)
+      droneGain = audioCtx.createGain();
+      droneGain.gain.value = 0.055;
+      droneOsc1 = audioCtx.createOscillator();
+      droneOsc2 = audioCtx.createOscillator();
+      droneOsc1.type = "sine";
+      droneOsc2.type = "triangle";
+      droneOsc1.frequency.value = 146.83; // D3
+      droneOsc2.frequency.value = 220.00; // A3
+      const lpf = audioCtx.createBiquadFilter();
+      lpf.type = "lowpass";
+      lpf.frequency.value = 380;
+      droneOsc1.connect(lpf);
+      droneOsc2.connect(lpf);
+      lpf.connect(droneGain);
+      droneGain.connect(masterGain);
+      droneOsc1.start();
+      droneOsc2.start();
+
+      melodyStep = 0;
+      const playStep = () => {
+        if (!synthPlaying) return;
+        const noteIdx = MELODY_PATTERN[melodyStep % MELODY_PATTERN.length];
+        pluckNote(BENGALI_NOTES[noteIdx], 1.8, 0.18);
+        if (melodyStep % 4 === 0) {
+          pluckNote(146.83, 2.2, 0.1);
+        }
+        melodyStep++;
+      };
+      playStep();
+      synthTimer = setInterval(playStep, 680);
+      updateMusicUI(true, "bengali_folk_ambient");
+    }
+
+    function stopBuiltInAmbient() {
+      synthPlaying = false;
+      if (synthTimer) { clearInterval(synthTimer); synthTimer = null; }
+      try { if (droneOsc1) droneOsc1.stop(); } catch (_) {}
+      try { if (droneOsc2) droneOsc2.stop(); } catch (_) {}
+      droneOsc1 = null;
+      droneOsc2 = null;
+      droneGain = null;
+    }
+
+    function isMusicPlaying() {
+      return synthPlaying || (!bgAudio.paused && !!bgAudio.src);
+    }
+
+    function startCurrentMusic() {
+      const preset = audioPresetEl.value;
+      if (preset === "silent") {
+        stopAllMusic();
+        return;
+      }
+      if (preset === "bengali_ambient") {
+        startBuiltInAmbient();
+        return;
+      }
+      if (customSongUrl) {
+        ensureAudioContext();
+        stopBuiltInAmbient();
+        bgAudio.src = customSongUrl;
+        bgAudio.play().then(() => {
+          updateMusicUI(true, customSongName || preset);
+        }).catch(() => {
+          updateMusicUI(false, "Tap Play Music");
+        });
+      } else {
+        // Prompt to pick their MP3 file for the selected track slot
+        audioInput.click();
+      }
+    }
+
+    function stopAllMusic() {
+      stopBuiltInAmbient();
+      bgAudio.pause();
+      updateMusicUI(false, audioPresetEl.value === "silent" ? "silent" : (customSongName || "paused"));
+    }
+
+    function updateMusicUI(playing, label) {
+      audioToggleBtn.textContent = playing ? "⏸ Pause Music" : "▶ Play Music";
+      quickMusicBtn.classList.toggle("active-pill", playing);
+      quickMusicBtn.textContent = playing ? "🎵 Playing" : "🎵 Music";
+      actMusic.classList.toggle("active", playing);
+      audioBadge.textContent = playing ? "Playing" : (audioPresetEl.value === "silent" ? "Muted" : "Paused");
+      sidebarAudioName.innerHTML = `<span class="badge-aud">SND</span> ${escapeHtml(label)}`;
+    }
+
+    audioToggleBtn.addEventListener("click", () => {
+      if (isMusicPlaying()) stopAllMusic();
+      else startCurrentMusic();
+    });
+    quickMusicBtn.addEventListener("click", () => {
+      if (isMusicPlaying()) stopAllMusic();
+      else startCurrentMusic();
+    });
+    actMusic.addEventListener("click", () => {
+      if (isMusicPlaying()) stopAllMusic();
+      else startCurrentMusic();
+    });
+
+    uploadSongBtn.addEventListener("click", () => audioInput.click());
+
+    audioPresetEl.addEventListener("change", () => {
+      const val = audioPresetEl.value;
+      if (val === "silent") {
+        stopAllMusic();
+        audioNote.textContent = "Audio muted.";
+      } else if (val === "bengali_ambient") {
+        audioNote.textContent = "Built-in Bengali pentatonic ambient plays by default & records into your Reel.";
+        if (isMusicPlaying()) startBuiltInAmbient();
+      } else if (val === "aaj_sanibar" || val === "aeroplane_indie" || val === "custom") {
+        const label = val === "aaj_sanibar" ? "Aaj Sanibar" : val === "aeroplane_indie" ? "Aeroplane (Think Indie)" : "your song";
+        audioNote.textContent = `Select your local MP3/WAV file for "${label}" to play and mix it into the recorded Reel.`;
+        audioInput.click();
+      }
+    });
+
+    audioInput.addEventListener("change", () => {
+      const file = audioInput.files[0];
+      if (!file) return;
+      if (customSongUrl) URL.revokeObjectURL(customSongUrl);
+      customSongUrl = URL.createObjectURL(file);
+      customSongName = file.name;
+      if (audioPresetEl.value === "bengali_ambient" || audioPresetEl.value === "silent") {
+        audioPresetEl.value = "custom";
+      }
+      audioNote.textContent = `Loaded "${customSongName}". Plays with your animation & mixes into downloaded Reels!`;
+      startCurrentMusic();
+    });
+
+    musicVolEl.addEventListener("input", () => {
+      document.getElementById("volVal").textContent = Math.round(Number(musicVolEl.value) * 100) + "%";
+      if (masterGain) masterGain.gain.value = Number(musicVolEl.value);
+    });
+
+    // ======================================================
+    // LAYOUT, SIDEBAR & QUICK CONTROLS
+    // ======================================================
+    function syncSidebarDefault() {
+      if (window.innerWidth <= 1050) {
+        sidebar.classList.add("collapsed");
+        actExplorer.classList.remove("active");
+      } else {
+        sidebar.classList.remove("collapsed");
+        actExplorer.classList.add("active");
+      }
+    }
+    if (window.innerWidth <= 640) {
+      colsEl.value = "90";
+      reelsEl.checked = true;
+    }
+    syncSidebarDefault();
+
+    function toggleSidebar(forceOpen) {
+      const willOpen = typeof forceOpen === "boolean" ? forceOpen : sidebar.classList.contains("collapsed");
+      sidebar.classList.toggle("collapsed", !willOpen);
+      actExplorer.classList.toggle("active", willOpen);
+    }
+    toggleSidebarBtn.addEventListener("click", () => toggleSidebar());
+    actExplorer.addEventListener("click", () => toggleSidebar());
+    closeSidebarBtn.addEventListener("click", () => toggleSidebar(false));
+
+    const viewModes = ["split", "output", "code"];
+    let viewModeIdx = 0;
+    function setViewMode(mode) {
+      viewModeIdx = viewModes.indexOf(mode);
+      mainArea.classList.remove("mode-code", "mode-output");
+      if (mode === "code") mainArea.classList.add("mode-code");
+      if (mode === "output") mainArea.classList.add("mode-output");
+      viewModeBtn.textContent = "View: " + (mode === "split" ? "Split" : mode === "output" ? "Output" : "Code");
+      backToCodeBtn.style.display = mode === "output" ? "inline-block" : "none";
+    }
+    viewModeBtn.addEventListener("click", () => {
+      setViewMode(viewModes[(viewModeIdx + 1) % viewModes.length]);
+    });
+    backToCodeBtn.addEventListener("click", () => setViewMode("split"));
+
+    function updateQuickPills() {
+      quickBwBtn.classList.toggle("active-pill", colorModeEl.value === "bw");
+      const fxNames = {
+        bulge: "FX: Bulge ↑",
+        sink: "FX: Sink ↓",
+        scatter: "FX: Scatter",
+        blast: "FX: Blast",
+        ripple: "FX: Ripple",
+      };
+      quickBulgeBtn.textContent = fxNames[cursorModeEl.value] || "FX";
+      if (cursorModeEl.value === "bulge") {
+        hintFloat.textContent = "Move cursor to inflate like a balloon (no scatter)";
+      } else if (cursorModeEl.value === "sink") {
+        hintFloat.textContent = "Move cursor to sink/shrink area inward (no scatter)";
+      } else {
+        hintFloat.textContent = "Move cursor / drag to scatter • Click / tap to blow up";
+      }
+    }
+
+    quickBwBtn.addEventListener("click", () => {
+      colorModeEl.value = colorModeEl.value === "bw" ? "color" : "bw";
+      updateQuickPills();
+      if (currentImg) buildScene();
+    });
+
+    const fxCycle = ["bulge", "sink", "scatter", "blast", "ripple"];
+    quickBulgeBtn.addEventListener("click", () => {
+      const i = fxCycle.indexOf(cursorModeEl.value);
+      cursorModeEl.value = fxCycle[(i + 1) % fxCycle.length];
+      updateQuickPills();
+      renderCodeForImage();
+    });
+
+    function updateLabels() {
+      document.getElementById("radVal").textContent = cursorRadiusEl.value + "px";
+      document.getElementById("colsVal").textContent = colsEl.value;
+      document.getElementById("brightVal").textContent = Number(brightEl.value).toFixed(2);
+      document.getElementById("volVal").textContent = Math.round(Number(musicVolEl.value) * 100) + "%";
+    }
+    updateLabels();
+    updateQuickPills();
+
+    [dropzone, uploadTopBtn, uploadOutBtn, actUpload].forEach((el) => {
+      el.addEventListener("click", () => fileInput.click());
+    });
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files[0]) handleFile(fileInput.files[0]);
+    });
+
+    [colorModeEl, cursorModeEl, cursorRadiusEl, colsEl, brightEl, charsetEl, reelsEl].forEach((el) => {
+      el.addEventListener("input", () => {
+        updateLabels();
+        updateQuickPills();
+        if (el === cursorModeEl || el === cursorRadiusEl) {
+          renderCodeForImage();
+        } else if (currentImg) {
+          buildScene();
+        }
+      });
+    });
+
+    function runProgram(focusOutput = true) {
+      logTerminalRun();
+      if (window.innerWidth <= 1050) toggleSidebar(false);
+      if (focusOutput) setViewMode("output");
+      animStart = performance.now();
+      if (audioPresetEl.value !== "silent" && !isMusicPlaying()) {
+        startCurrentMusic();
+      }
+      if (cursorModeEl.value !== "bulge" && cursorModeEl.value !== "sink") {
+        spawnShockwave(canvas.width / 2, canvas.height / 2, 14);
+      }
+    }
+    runBtn.addEventListener("click", () => runProgram(true));
+    runEditorBtn.addEventListener("click", () => runProgram(true));
+    actRun.addEventListener("click", () => runProgram(true));
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "F5") {
+        e.preventDefault();
+        runProgram(true);
+      }
+    });
+
+    replayBtn.addEventListener("click", () => {
+      animStart = performance.now();
+    });
+    blastCenterBtn.addEventListener("click", () => {
+      spawnShockwave(canvas.width / 2, canvas.height / 2, 34);
+    });
+
+    let typeTimer = null;
+    typeBtn.addEventListener("click", () => {
+      if (viewModes[viewModeIdx] === "output") setViewMode("split");
+      if (window.innerWidth <= 1050) toggleSidebar(false);
+      const lines = Array.from(codeContainer.querySelectorAll(".code-line"));
+      if (typeTimer) clearInterval(typeTimer);
+      lines.forEach((l) => (l.style.display = "none"));
+      let idx = 0;
+      typeBtn.textContent = "Typing...";
+      typeTimer = setInterval(() => {
+        if (idx < lines.length) {
+          lines[idx].style.display = "flex";
+          lines[idx].scrollIntoView({ block: "nearest" });
+          idx++;
+        } else {
+          clearInterval(typeTimer);
+          typeTimer = null;
+          typeBtn.textContent = "Type Code";
+          runProgram(true);
+        }
+      }, 45);
+    });
+
+    savePngBtn.addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = "ankita_her_eyes.png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+
+    // Toggleable Record Reel (mixes canvas video + active music stream!)
+    let activeRecorder = null;
+    let recChunks = [];
+    let recTimer = null;
+    recordBtn.addEventListener("click", () => {
+      if (activeRecorder && activeRecorder.state === "recording") {
+        activeRecorder.stop();
+        return;
+      }
+      if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
+        gridInfo.textContent = "Use screen-record on this device (or Chrome on PC)";
+        termStatus.textContent = "Recording unsupported on this mobile browser";
+        return;
+      }
+
+      if (audioPresetEl.value !== "silent" && !isMusicPlaying()) {
+        startCurrentMusic();
+      }
+
+      const canvasStream = canvas.captureStream(30);
+      const combinedTracks = [...canvasStream.getVideoTracks()];
+      if (audioPresetEl.value !== "silent" && streamDest) {
+        combinedTracks.push(...streamDest.stream.getAudioTracks());
+      }
+      const recordStream = new MediaStream(combinedTracks);
+
+      const candidates = [
+        { mime: "video/mp4;codecs=avc1,mp4a.40.2", ext: "mp4" },
+        { mime: "video/mp4", ext: "mp4" },
+        { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
+        { mime: "video/webm;codecs=vp8,opus", ext: "webm" },
+        { mime: "video/webm", ext: "webm" },
+      ];
+      const chosen = candidates.find((c) => MediaRecorder.isTypeSupported(c.mime)) || { mime: "video/webm", ext: "webm" };
+
+      activeRecorder = new MediaRecorder(recordStream, { mimeType: chosen.mime, videoBitsPerSecond: 8_000_000 });
+      recChunks = [];
+      const recStart = performance.now();
+
+      activeRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) recChunks.push(e.data);
+      };
+      activeRecorder.onstop = () => {
+        clearInterval(recTimer);
+        const blob = new Blob(recChunks, { type: chosen.mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ankita_reel.${chosen.ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        recordBtn.textContent = "● Record Reel";
+        termStatus.textContent = `Saved ankita_reel.${chosen.ext}`;
+      };
+
+      animStart = performance.now();
+      activeRecorder.start();
+      recTimer = setInterval(() => {
+        const sec = ((performance.now() - recStart) / 1000).toFixed(1);
+        recordBtn.textContent = `■ Stop (${sec}s)`;
+      }, 150);
+    });
+
+    function handleFile(file) {
+      currentFileName = file.name;
+      sidebarImgName.innerHTML = `<span class="badge-img">IMG</span> ${escapeHtml(currentFileName)}`;
+      if (window.innerWidth <= 1050) toggleSidebar(false);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          currentImg = img;
+          buildScene();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function percentile(sorted, p) {
+      return sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor((p / 100) * (sorted.length - 1))))];
+    }
+
+    function buildScene() {
+      const cols = Number(colsEl.value);
+      const rows = Math.max(1, Math.round((currentImg.height / currentImg.width) * cols * CELL_W / CELL_H));
+      const brightness = Number(brightEl.value);
+      const chars = charsetEl.value;
+      const cMode = colorModeEl.value;
+      gridCols = cols;
+      gridRows = rows;
+
+      const artW = cols * CELL_W;
+      const artH = rows * CELL_H;
+      if (reelsEl.checked) {
+        canvas.width = Math.max(artW, 720);
+        canvas.height = Math.round(canvas.width * 16 / 9);
+        if (canvas.height < artH) {
+          canvas.height = artH;
+          canvas.width = Math.round(artH * 9 / 16);
+        }
+      } else {
+        canvas.width = artW;
+        canvas.height = artH;
+      }
+      offsetX = Math.floor((canvas.width - artW) / 2);
+      offsetY = Math.floor((canvas.height - artH) / 2);
+
+      const off = document.createElement("canvas");
+      off.width = cols;
+      off.height = rows;
+      const octx = off.getContext("2d");
+      octx.drawImage(currentImg, 0, 0, cols, rows);
+      const data = octx.getImageData(0, 0, cols, rows).data;
+
+      const grays = new Float32Array(cols * rows);
+      const colorCounts = new Map();
+
+      for (let i = 0; i < cols * rows; i++) {
+        const r = data[i * 4];
+        const g = data[i * 4 + 1];
+        const b = data[i * 4 + 2];
+        grays[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (grays[i] > 32) {
+          const qr = Math.round(r / 32) * 32;
+          const qg = Math.round(g / 32) * 32;
+          const qb = Math.round(b / 32) * 32;
+          const k = `${qr},${qg},${qb}`;
+          colorCounts.set(k, (colorCounts.get(k) || 0) + 1);
+        }
+      }
+
+      const topColors = Array.from(colorCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([k]) => k.split(",").map(Number));
+      if (cMode === "bw") {
+        dominantPalette = [[245, 245, 245], [190, 190, 190], [130, 130, 130]];
+      } else if (cMode === "sepia") {
+        dominantPalette = [[245, 198, 130], [195, 145, 85], [140, 95, 50]];
+      } else if (topColors.length > 0) {
+        dominantPalette = topColors;
+      }
+
+      const sorted = Array.from(grays).sort((a, b) => a - b);
+      const lo = percentile(sorted, 2);
+      const hi = Math.max(lo + 1e-5, percentile(sorted, 98));
+
+      particles = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const i = r * cols + c;
+          let norm = Math.max(0, Math.min(1, (grays[i] - lo) / (hi - lo)));
+          norm = Math.max(0, Math.min(1, norm * brightness + 0.08));
+          const charIdx = Math.floor(norm * (chars.length - 1));
+          if (charIdx === 0) continue;
+
+          let cr, cg, cb;
+          if (cMode === "bw") {
+            const v = Math.min(255, Math.round(norm * 255));
+            cr = cg = cb = v;
+          } else if (cMode === "sepia") {
+            const v = Math.min(255, Math.round(norm * 255));
+            cr = v;
+            cg = Math.round(v * 0.8);
+            cb = Math.round(v * 0.52);
+          } else {
+            cr = Math.min(255, Math.round(data[i * 4] / 51) * 51);
+            cg = Math.min(255, Math.round(data[i * 4 + 1] / 51) * 51);
+            cb = Math.min(255, Math.round(data[i * 4 + 2] / 51) * 51);
+          }
+
+          const sx = Math.random() * canvas.width;
+          const sy = Math.random() * canvas.height;
+          const tx = offsetX + c * CELL_W;
+          const ty = offsetY + r * CELL_H;
+
+          particles.push({
+            sx, sy, tx, ty,
+            x: sx, y: sy,
+            vx: 0, vy: 0,
+            scale: 1,
+            depthAlpha: 0,
+            ch: chars[charIdx],
+            color: `rgb(${cr},${cg},${cb})`,
+            phase: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      gridInfo.textContent = `${cols}×${rows} • ${particles.length.toLocaleString()} particles`;
+      statusRight.textContent = `${currentFileName} (${cols}×${rows}) • ${cMode.toUpperCase()}`;
+
+      renderCodeForImage();
+      logTerminalRun();
+
+      animStart = performance.now();
+      if (rafId) cancelAnimationFrame(rafId);
+      renderLoop();
+    }
+
+    function renderCodeForImage() {
+      const palStr = dominantPalette.map(([r, g, b]) => `(${r}, ${g}, ${b})`).join(", ");
+      const palSwatches = dominantPalette
+        .map(([r, g, b]) => `<span class="swatch" style="background:rgb(${r},${g},${b})"></span>`)
+        .join("");
+
+      const modeLabel = colorModeEl.value.toUpperCase();
+      const fxLabel = cursorModeEl.value;
+      const lines = [
+        `<span class="tok-com"># ==========================================</span>`,
+        `<span class="tok-com"># HER EYES — Made for ${escapeHtml(currentFileName)}</span>`,
+        `<span class="tok-com"># ==========================================</span>`,
+        `<span class="tok-kw">import</span> cv2, pygame, random`,
+        `<span class="tok-kw">import</span> numpy <span class="tok-kw">as</span> np`,
+        ``,
+        `<span class="tok-var">IMAGE_SOURCE</span> = <span class="tok-str">"${escapeHtml(currentFileName)}"</span>`,
+        `<span class="tok-var">COLOR_MODE</span> = <span class="tok-str">"${modeLabel}"</span>`,
+        `<span class="tok-var">CURSOR_FX</span> = <span class="tok-str">"${fxLabel}"</span>`,
+        `<span class="tok-var">COLS</span>, <span class="tok-var">ROWS</span> = <span class="tok-num">${gridCols}</span>, <span class="tok-num">${gridRows}</span>`,
+        `<span class="tok-var">BRIGHTNESS</span> = <span class="tok-num">${Number(brightEl.value).toFixed(2)}</span>`,
+        `<span class="tok-var">PARTICLES</span> = <span class="tok-num">${particles.length}</span>`,
+        `<span class="tok-var">PALETTE</span> = [${palSwatches} <span class="tok-num">${palStr}</span>]`,
+        ``,
+        `<span class="tok-kw">def</span> <span class="tok-fn">assemble_her_eyes</span>(image_path, cols=<span class="tok-var">COLS</span>):`,
+        `    frame = cv2.<span class="tok-fn">imread</span>(image_path)`,
+        `    gray = cv2.<span class="tok-fn">cvtColor</span>(frame, cv2.COLOR_BGR2GRAY)`,
+        `    small = cv2.<span class="tok-fn">resize</span>(gray, (cols, <span class="tok-var">ROWS</span>))`,
+        `    lo, hi = np.<span class="tok-fn">percentile</span>(small, [<span class="tok-num">2</span>, <span class="tok-num">98</span>])`,
+        `    norm = np.<span class="tok-fn">clip</span>((small - lo) / (hi - lo) * <span class="tok-var">BRIGHTNESS</span>, <span class="tok-num">0</span>, <span class="tok-num">1</span>)`,
+        `    <span class="tok-kw">return</span> norm  <span class="tok-com"># rendered in ${modeLabel}</span>`,
+        ``,
+        `<span class="tok-kw">def</span> <span class="tok-fn">apply_cursor_lens</span>(p, mouse, radius=<span class="tok-num">${cursorRadiusEl.value}</span>):`,
+        `    dx, dy = p.tx - mouse.x, p.ty - mouse.y`,
+        `    dist = (dx*dx + dy*dy) ** <span class="tok-num">0.5</span>`,
+        `    <span class="tok-kw">if</span> dist &lt; radius:  <span class="tok-com"># ${fxLabel}</span>`,
+        `        dome = <span class="tok-num">0.5</span> * (<span class="tok-num">1</span> + cos(pi * dist / radius))`,
+        `        p.scale = <span class="tok-num">1.0</span> + dome * (<span class="tok-num">0.65</span> <span class="tok-kw">if</span> <span class="tok-var">CURSOR_FX</span> == <span class="tok-str">"bulge"</span> <span class="tok-kw">else</span> -<span class="tok-num">0.42</span>)`,
+        ``,
+        `<span class="tok-kw">if</span> __name__ == <span class="tok-str">"__main__"</span>:`,
+        `    <span class="tok-fn">assemble_her_eyes</span>(<span class="tok-var">IMAGE_SOURCE</span>)`,
+      ];
+
+      codeContainer.innerHTML = lines
+        .map((html, i) => `<div class="code-line"><span class="ln">${i + 1}</span><span class="lc">${html || " "}</span></div>`)
+        .join("");
+    }
+
+    function logTerminalRun() {
+      termStatus.textContent = "Running";
+      termBody.innerHTML =
+        `<span class="term-cmd">PS C:\\HER-EYES&gt; .\\.venv\\Scripts\\python.exe ankita_eyes.py "${escapeHtml(currentFileName)}" --mode ${colorModeEl.value} --fx ${cursorModeEl.value}</span>\n` +
+        `ASCII resolution: ${gridCols} x ${gridRows} (${particles.length.toLocaleString()} particles)\n` +
+        `<span class="term-ok">Output live! Move cursor over output to interact.</span>`;
+    }
+
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height),
+      };
+    }
+
+    function spawnSparks(x, y, count, speed = 3.5) {
+      if (!cursorTrailEl.checked) return;
+      const pal = dominantPalette[Math.floor(Math.random() * dominantPalette.length)];
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (0.4 + Math.random()) * speed;
+        sparks.push({
+          x, y,
+          vx: Math.cos(ang) * spd + pointer.vx * 0.12,
+          vy: Math.sin(ang) * spd + pointer.vy * 0.12,
+          life: 1.0,
+          size: 1.2 + Math.random() * 2.4,
+          color: `rgb(${Math.min(255, pal[0] + 45)},${Math.min(255, pal[1] + 45)},${Math.min(255, pal[2] + 45)})`,
+        });
+      }
+      if (sparks.length > 220) sparks.splice(0, sparks.length - 220);
+    }
+
+    function spawnShockwave(x, y, strength = 24) {
+      shockwaves.push({ x, y, r: 4, maxR: Math.max(220, Number(cursorRadiusEl.value) * 2.1), strength });
+      spawnSparks(x, y, 28, 7.5);
+    }
+
+    canvas.addEventListener("pointerenter", (e) => {
+      const pos = getCanvasPos(e);
+      pointer.x = pos.x;
+      pointer.y = pos.y;
+      pointer.active = true;
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      const pos = getCanvasPos(e);
+      pointer.vx = pos.x - pointer.x;
+      pointer.vy = pos.y - pointer.y;
+      pointer.x = pos.x;
+      pointer.y = pos.y;
+      pointer.active = true;
+      trail.push({ x: pos.x, y: pos.y, age: 1.0 });
+      if (trail.length > 24) trail.shift();
+      const speed = Math.hypot(pointer.vx, pointer.vy);
+      if (speed > 2) spawnSparks(pos.x, pos.y, Math.min(4, Math.floor(speed / 7) + 1), 2.6);
+    });
+    canvas.addEventListener("pointerdown", (e) => {
+      const pos = getCanvasPos(e);
+      pointer.x = pos.x;
+      pointer.y = pos.y;
+      pointer.down = true;
+      if (cursorModeEl.value !== "bulge" && cursorModeEl.value !== "sink") {
+        spawnShockwave(pos.x, pos.y, 28);
+      }
+    });
+    window.addEventListener("pointerup", () => { pointer.down = false; });
+    canvas.addEventListener("pointerleave", () => { pointer.active = false; pointer.down = false; });
+
+    function renderLoop() {
+      const now = performance.now();
+      const t = Math.min(1, (now - animStart) / INTRO_MS);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const radius = Number(cursorRadiusEl.value);
+      const mode = cursorModeEl.value;
+      const isLensMode = mode === "bulge" || mode === "sink";
+
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.font = `bold ${FONT_SIZE}px Consolas, Menlo, "Courier New", monospace`;
+      ctx.textBaseline = "top";
+
+      for (let s = shockwaves.length - 1; s >= 0; s--) {
+        shockwaves[s].r += 11;
+        if (shockwaves[s].r > shockwaves[s].maxR) shockwaves.splice(s, 1);
+      }
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const homeX = p.sx + (p.tx - p.sx) * ease;
+        const homeY = p.sy + (p.ty - p.sy) * ease;
+
+        if (isLensMode) {
+          // Non-scattering smooth Balloon Bulge (comes up) / Sink (goes down)
+          let targetX = homeX;
+          let targetY = homeY;
+          let targetScale = 1.0;
+          let targetDepth = 0.0;
+
+          if (pointer.active && t > 0.7) {
+            const dx = homeX - pointer.x;
+            const dy = homeY - pointer.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < radius * radius) {
+              const dist = Math.sqrt(distSq);
+              const dome = 0.5 * (1 + Math.cos((Math.PI * dist) / radius));
+              if (mode === "bulge") {
+                const push = dome * 0.34;
+                targetX = homeX + dx * push;
+                targetY = homeY + dy * push;
+                targetScale = 1.0 + dome * 0.72;
+                targetDepth = dome * 0.25;
+              } else {
+                const pull = dome * 0.28;
+                targetX = homeX - dx * pull;
+                targetY = homeY - dy * pull;
+                targetScale = 1.0 - dome * 0.45;
+                targetDepth = -dome * 0.38;
+              }
+            }
+          }
+
+          p.x += (targetX - p.x) * 0.24;
+          p.y += (targetY - p.y) * 0.24;
+          p.scale += (targetScale - p.scale) * 0.24;
+          p.depthAlpha += (targetDepth - p.depthAlpha) * 0.24;
+          p.vx = 0;
+          p.vy = 0;
+
+          const alpha = Math.max(0.15, Math.min(1, (t >= 1 ? 0.88 + 0.08 * Math.sin(now * 0.003 + p.phase) : 1) + p.depthAlpha));
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+
+          if (Math.abs(p.scale - 1.0) > 0.02) {
+            ctx.save();
+            ctx.translate(p.x + CELL_W * 0.5, p.y + CELL_H * 0.5);
+            ctx.scale(p.scale, p.scale);
+            ctx.fillText(p.ch, -CELL_W * 0.5, -CELL_H * 0.5);
+            ctx.restore();
+          } else {
+            ctx.fillText(p.ch, p.x, p.y);
+          }
+          continue;
+        }
+
+        // Kinetic Scatter / Blast / Ripple modes
+        p.scale += (1.0 - p.scale) * 0.2;
+        if (t < 0.99) {
+          p.x += (homeX - p.x) * 0.45;
+          p.y += (homeY - p.y) * 0.45;
+        }
+
+        if (pointer.active) {
+          const dx = p.x - pointer.x;
+          const dy = p.y - pointer.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < radius * radius && distSq > 0.01) {
+            const dist = Math.sqrt(distSq);
+            const falloff = 1 - dist / radius;
+            const nx = dx / dist;
+            const ny = dy / dist;
+
+            if (mode === "blast") {
+              p.vx += nx * falloff * 18 + pointer.vx * falloff * 0.35;
+              p.vy += ny * falloff * 18 + pointer.vy * falloff * 0.35;
+            } else if (mode === "scatter") {
+              p.vx += nx * falloff * 10 - ny * falloff * 4.2 + pointer.vx * falloff * 0.25;
+              p.vy += ny * falloff * 10 + nx * falloff * 4.2 + pointer.vy * falloff * 0.25;
+            } else {
+              p.vx += nx * falloff * 4.5 + pointer.vx * falloff * 0.15;
+              p.vy += ny * falloff * 4.5 + pointer.vy * falloff * 0.15;
+            }
+          }
+        }
+
+        for (let s = 0; s < shockwaves.length; s++) {
+          const sw = shockwaves[s];
+          const dx = p.x - sw.x;
+          const dy = p.y - sw.y;
+          const dist = Math.hypot(dx, dy);
+          if (Math.abs(dist - sw.r) < 38 && dist > 0.5) {
+            const waveF = (1 - Math.abs(dist - sw.r) / 38) * sw.strength * (1 - sw.r / sw.maxR);
+            p.vx += (dx / dist) * waveF;
+            p.vy += (dy / dist) * waveF;
+          }
+        }
+
+        p.vx = (p.vx + (homeX - p.x) * 0.12) * 0.82;
+        p.vy = (p.vy + (homeY - p.y) * 0.12) * 0.82;
+        p.x += p.vx;
+        p.y += p.vy;
+
+        const speed = Math.abs(p.vx) + Math.abs(p.vy);
+        ctx.globalAlpha = t >= 1
+          ? Math.min(1, 0.86 + 0.14 * Math.sin(now * 0.004 + p.phase) + speed * 0.04)
+          : 1;
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.ch, p.x, p.y);
+      }
+      ctx.globalAlpha = 1;
+
+      // Subtle lens ring in Bulge/Sink mode
+      if (isLensMode && pointer.active) {
+        ctx.strokeStyle = colorModeEl.value === "bw"
+          ? "rgba(255, 255, 255, 0.25)"
+          : "rgba(251, 191, 36, 0.28)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, radius * (mode === "bulge" ? 1.05 : 0.9), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      for (let s = 0; s < shockwaves.length; s++) {
+        const sw = shockwaves[s];
+        const alpha = Math.max(0, 1 - sw.r / sw.maxR) * 0.55;
+        ctx.strokeStyle = colorModeEl.value === "bw"
+          ? `rgba(255, 255, 255, ${alpha.toFixed(3)})`
+          : `rgba(251, 191, 36, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (cursorTrailEl.checked) {
+        const trailRgb = colorModeEl.value === "bw" ? "255, 255, 255" : "251, 191, 36";
+        if (trail.length > 1) {
+          for (let i = 1; i < trail.length; i++) {
+            const p0 = trail[i - 1];
+            const p1 = trail[i];
+            const alpha = (i / trail.length) * p1.age * 0.75;
+            ctx.strokeStyle = `rgba(${trailRgb}, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = (i / trail.length) * 4.2;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+        }
+        for (let i = trail.length - 1; i >= 0; i--) {
+          trail[i].age -= 0.05;
+          if (trail[i].age <= 0) trail.splice(i, 1);
+        }
+
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const sp = sparks[i];
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.vx *= 0.94;
+          sp.vy *= 0.94;
+          sp.life -= 0.032;
+          if (sp.life <= 0) {
+            sparks.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = sp.life;
+          ctx.fillStyle = sp.color;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        if (pointer.active) {
+          ctx.strokeStyle = `rgba(${trailRgb}, 0.75)`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(pointer.x, pointer.y, 9, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      pointer.vx *= 0.7;
+      pointer.vy *= 0.7;
+
+      rafId = requestAnimationFrame(renderLoop);
+    }
+
+    const initial = new Image();
+    initial.onload = () => {
+      currentImg = initial;
+      buildScene();
+    };
+    initial.src = SAMPLE_EYE;
+  </script>
+</body>
+</html>
